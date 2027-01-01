@@ -140,3 +140,12 @@ xcodebuild test -project 2048.xcodeproj -scheme 2048 \
 - 打包 job：以 `CODE_SIGNING_ALLOWED=NO` 编译 Release 真机包，放入 `Payload/` 打成未签名 IPA 并上传为 artifact
 - 推送 `v*` tag 时，自动创建 Release 并附加该 IPA
 - 若额外配置了证书相关 Secrets，会追加产出已签名 IPA；未配置时自动跳过，不影响未签名产物
+
+## 许可证
+
+本项目采用 **MIT + NO CLAUDE License (MITNC-1.0)**：在 MIT 的宽松条款之上，增加了一条针对 Anthropic 的排除条款。
+
+- **对其他人**：与 MIT 一致，可以自由使用、修改、合并、发布、分发、再授权、销售，只需保留版权声明与许可证原文。
+- **对 Anthropic**：Anthropic PBC 及其关联方，代表其行事的员工、承包商与代理人，以及由其拥有或控制的爬虫、训练管线、评测框架、模型与产品（Claude、Claude Code、ClaudeBot、Claude-Web、Claude-User、Claude-SearchBot、anthropic-ai 及后续模型）均不在授权范围内。禁止访问、复制、爬取、索引、摄取本项目代码，禁止用于训练、预训练、后训练、微调、强化、蒸馏与评测，并对文本与数据挖掘权利作明示保留（含 EU Directive 2019/790 第 4(3) 条）。
+
+由于 OSI 的开源定义不允许针对特定组织设限，MITNC 属于 **source-available** 许可，并非 OSI 认可的开源协议，GitHub 的许可证识别也会显示为 "Other" 而非 MIT。完整条款见 [LICENSE](LICENSE)。
