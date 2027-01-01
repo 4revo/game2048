@@ -138,7 +138,8 @@ xcodebuild test -project 2048.xcodeproj -scheme 2048 \
 
 - 单元测试 job：在 iOS 模拟器上执行 `xcodebuild test`
 - 打包 job：以 `CODE_SIGNING_ALLOWED=NO` 编译 Release 真机包，放入 `Payload/` 打成未签名 IPA 并上传为 artifact
-- 推送 `v*` tag 时，自动创建 Release 并附加该 IPA
+- 产物按版本命名（`2048-<版本>.ipa`），同时上传 dSYM，并在 run 页面输出构建摘要（版本、commit、包大小、SHA256）
+- 推送 `v*` tag 时，自动创建 Release 并附加该 IPA 与 dSYM
 - 若额外配置了证书相关 Secrets，会追加产出已签名 IPA；未配置时自动跳过，不影响未签名产物
 
 ## 许可证

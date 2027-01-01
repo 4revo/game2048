@@ -119,6 +119,9 @@ jobs:
           fi
           echo "marketing_version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "build_number=${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+          echo "ipa_name=2048-${VERSION}.ipa" >> "$GITHUB_OUTPUT"
+          echo "signed_ipa_name=2048-${VERSION}-signed.ipa" >> "$GITHUB_OUTPUT"
+          echo "dsym_name=2048-${VERSION}.dSYM.zip" >> "$GITHUB_OUTPUT"
           echo "本次构建版本：$VERSION (${{ github.run_number }})"
 
       # ---- 未签名 IPA -------------------------------------------------------
@@ -145,15 +148,34 @@ jobs:
           chmod +x scripts/pack-ipa.sh
           ./scripts/pack-ipa.sh \
             "build/Build/Products/Release-iphoneos/2048.app" \
-            "2048-unsigned.ipa"
-          ls -lh 2048-unsigned.ipa
+            "${{ steps.version.outputs.ipa_name }}"
+          ls -lh "${{ steps.version.outputs.ipa_name }}"
+
+      - name: Package dSYM
+        run: |
+          set -euo pipefail
+          DSYM_PATH="build/Build/Products/Release-iphoneos/2048.app.dSYM"
+          if [ ! -d "$DSYM_PATH" ]; then
+            echo "::warning title=缺少 dSYM::未找到 $DSYM_PATH，跳过 dSYM 上传"
+            exit 0
+          fi
+          ditto -c -k --sequesterRsrc --keepParent "$DSYM_PATH" "${{ steps.version.outputs.dsym_name }}"
+          ls -lh "${{ steps.version.outputs.dsym_name }}"
 
       - name: Upload unsigned IPA as artifact
         uses: actions/upload-artifact@v4
         with:
-          name: 2048-unsigned-ipa
-          path: 2048-unsigned.ipa
+          name: 2048-${{ steps.version.outputs.marketing_version }}-unsigned-ipa
+          path: ${{ steps.version.outputs.ipa_name }}
           if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload dSYM as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: 2048-${{ steps.version.outputs.marketing_version }}-dsym
+          path: ${{ steps.version.outputs.dsym_name }}
+          if-no-files-found: ignore
           retention-days: 30
 
       # ---- 可选的已签名 IPA --------------------------------------------------
@@ -291,17 +313,52 @@ jobs:
             ls -la build/export
             exit 1
           fi
-          mv "$IPA_FILE" 2048-signed.ipa
-          ls -lh 2048-signed.ipa
+          mv "$IPA_FILE" "${{ steps.version.outputs.signed_ipa_name }}"
+          ls -lh "${{ steps.version.outputs.signed_ipa_name }}"
 
       - name: Upload signed IPA artifact
         if: steps.signing.outputs.enabled == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: 2048-signed-ipa
-          path: 2048-signed.ipa
+          name: 2048-${{ steps.version.outputs.marketing_version }}-signed-ipa
+          path: ${{ steps.version.outputs.signed_ipa_name }}
           if-no-files-found: ignore
           retention-days: 30
+
+      - name: Write build summary
+        if: always()
+        env:
+          VERSION: ${{ steps.version.outputs.marketing_version }}
+          BUILD_NUMBER: ${{ steps.version.outputs.build_number }}
+          IPA_NAME: ${{ steps.version.outputs.ipa_name }}
+          DSYM_NAME: ${{ steps.version.outputs.dsym_name }}
+          SIGNING_ENABLED: ${{ steps.signing.outputs.enabled }}
+        run: |
+          {
+            echo "## 2048 构建摘要"
+            echo ""
+            echo "| 项 | 值 |"
+            echo "| --- | --- |"
+            echo "| 版本 | \`${VERSION}\`（build ${BUILD_NUMBER}） |"
+            echo "| Commit | \`${GITHUB_SHA:0:7}\` |"
+            echo "| 触发 | \`${GITHUB_EVENT_NAME}\` @ \`${GITHUB_REF_NAME}\` |"
+            echo "| 环境 | ${RUNNER_OS} · $(xcodebuild -version 2>/dev/null | sed -n 1p) |"
+            if [ "${SIGNING_ENABLED}" = "true" ]; then
+              echo "| 签名 | 已启用，额外产出 signed IPA |"
+            else
+              echo "| 签名 | 未配置 Secrets，仅产出未签名 IPA |"
+            fi
+            if [ -f "${IPA_NAME}" ]; then
+              echo "| IPA | \`${IPA_NAME}\` · $(du -h "${IPA_NAME}" | cut -f1) · sha256 \`$(shasum -a 256 "${IPA_NAME}" | cut -c1-16)\` |"
+            else
+              echo "| IPA | 未生成 |"
+            fi
+            if [ -f "${DSYM_NAME}" ]; then
+              echo "| dSYM | \`${DSYM_NAME}\` · $(du -h "${DSYM_NAME}" | cut -f1) |"
+            fi
+            echo ""
+            echo "> 未签名 IPA 需经 SideStore / Sideloadly / 爱思助手 等工具重签后才能安装。"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Cleanup keychain
         if: always() && steps.signing.outputs.enabled == 'true'
@@ -318,7 +375,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            2048-unsigned.ipa
-            2048-signed.ipa
+            2048-*.ipa
+            2048-*.dSYM.zip
           fail_on_unmatched_files: false
           generate_release_notes: true

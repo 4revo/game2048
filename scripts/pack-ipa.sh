@@ -46,5 +46,6 @@ rm -f "$OUTPUT_PATH"
 ( cd "$WORK_DIR" && zip -qry "$OUTPUT_PATH" Payload )
 
 echo "已生成 IPA: $OUTPUT_PATH"
+echo "大小: $(du -h "$OUTPUT_PATH" | cut -f1)"
 echo "Payload 结构校验："
-unzip -l "$OUTPUT_PATH" | head -n 6
+unzip -l "$OUTPUT_PATH" | sed -n '1,6p'
