@@ -1,0 +1,29 @@
+# macOS
+.DS_Store
+
+# Xcode
+build/
+DerivedData/
+build-tests/
+*.xcarchive
+*.xcuserstate
+xcuserdata/
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# 构架产物
+Payload/
+2048-unsigned.ipa
+2048-signed.ipa
+
+# 签名相关，绝对不要提交
+*.p12
+*.mobileprovision
+*.cer
+*.key
+
+# Trae 上传目录 / 临时文件
+.uploads/
