@@ -87,11 +87,6 @@ final class GameViewModel: ObservableObject {
         evaluateState()
     }
 
-    /// 胜利弹窗里点「继续游戏」后调用（Alert 会自动清空 `alert`，这里做个兜底）。
-    func resumeAfterWin() {
-        alert = nil
-    }
-
     // MARK: - 私有
 
     /// 在随机空格生成一枚新方块（90% 为 2，10% 为 4）。

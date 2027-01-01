@@ -41,28 +41,20 @@ struct GameView: View {
                     bestScore = newValue
                 }
             }
-            .alert(item: $viewModel.alert) { alert in
+            .alert(
+                viewModel.alert?.title ?? "",
+                isPresented: isAlertPresented,
+                presenting: viewModel.alert
+            ) { alert in
                 switch alert {
                 case .win:
-                    return Alert(
-                        title: Text("🎉 你赢了！"),
-                        message: Text("已经拼出 2048，可以继续挑战更高分。"),
-                        primaryButton: .default(Text("继续游戏")) {
-                            viewModel.resumeAfterWin()
-                        },
-                        secondaryButton: .destructive(Text("重新开始")) {
-                            newGame()
-                        }
-                    )
+                    Button("继续游戏") { }
+                    Button("重新开始", role: .destructive) { newGame() }
                 case .gameOver:
-                    return Alert(
-                        title: Text("游戏结束"),
-                        message: Text("本局得分 \(viewModel.score)，最高分 \(max(bestScore, viewModel.score))。"),
-                        dismissButton: .default(Text("重新开始")) {
-                            newGame()
-                        }
-                    )
+                    Button("重新开始") { newGame() }
                 }
+            } message: { alert in
+                Text(alert.message(score: viewModel.score, bestScore: max(bestScore, viewModel.score)))
             }
         }
     }
@@ -182,8 +174,34 @@ struct GameView: View {
         return max(120, min(byHeight, byWidth))
     }
 
+    /// 把 `viewModel.alert: GameAlert?` 桥接成新版 alert API 需要的 `Binding<Bool>`。
+    private var isAlertPresented: Binding<Bool> {
+        Binding(
+            get: { viewModel.alert != nil },
+            set: { presented in
+                if !presented { viewModel.alert = nil }
+            }
+        )
+    }
+
     private func newGame() {
         viewModel.startNewGame()
+    }
+}
+
+private extension GameAlert {
+    var title: String {
+        switch self {
+        case .win: return "🎉 你赢了！"
+        case .gameOver: return "游戏结束"
+        }
+    }
+
+    func message(score: Int, bestScore: Int) -> String {
+        switch self {
+        case .win: return "已经拼出 2048，可以继续挑战更高分。"
+        case .gameOver: return "本局得分 \(score)，最高分 \(bestScore)。"
+        }
     }
 }
 
